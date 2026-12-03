@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NovaTech · Universo de la empresa</title>
 <style>
   html{font-size:clamp(15px,1.12vw,26px)}
@@ -143,6 +143,53 @@
     .hd{background:none!important;border-bottom:2px solid var(--c)}
     .sec{border-color:#ddd!important;break-inside:avoid}
   }
+  /* ===== Orden y proporciones (v4) ===== */
+  canvas{touch-action:none}
+  #header{position:fixed;top:1rem;left:1.5rem;right:1.5rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.8rem 1.5rem;z-index:10;pointer-events:none;transition:right .4s ease}
+  #title,#topbar{position:static}
+  #topbar{pointer-events:auto;margin-left:auto}
+  body.panel-open #topbar{transform:none}
+  body.panel-open #header{right:calc(min(44vw,62rem) + 1.5rem)}
+  #title h1{font-size:1.7rem}
+  #title p{font-size:1rem}
+  #search{width:13rem}
+  #search:focus{width:15rem}
+  .ctrl-btn{padding:0.5rem 0.85rem;font-size:0.85rem}
+  .big{font-size:1.1rem;padding:0.8rem 1.6rem}
+  #legend{bottom:5.6rem;font-size:0.95rem;gap:0.5rem 0.8rem;max-width:62vw}
+  #legend .ringkey{font-size:0.85rem}
+  #legend .ringkey:empty{display:none}
+  #timeline{width:min(26rem,60vw);padding:0.6rem 1rem}
+  .dock-btn{display:flex;align-items:center;height:2.7rem;padding:0 0.75rem;overflow:hidden;text-align:left}
+  .dock-btn .ic{font-size:1.15rem;line-height:1;flex-shrink:0}
+  .dock-btn .lb{max-width:0;opacity:0;white-space:nowrap;font-size:0.85rem;transition:max-width .25s,opacity .2s,margin .25s}
+  .dock-btn:hover .lb{max-width:13rem;opacity:1;margin-left:0.55rem}
+  /* Celular */
+  @media(max-width:700px){
+    html{font-size:13px}
+    #header{left:0.75rem;right:0.75rem;top:0.6rem;gap:0.45rem}
+    #title h1{font-size:1.25rem}
+    #title p{display:none}
+    #topbar{width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;gap:0.45rem;margin-left:0;scrollbar-width:none}
+    #topbar::-webkit-scrollbar{display:none}
+    #topbar .ctrl-btn{flex-shrink:0;font-size:0.8rem;padding:0.45rem 0.75rem}
+    .search-wrap{flex-shrink:0}
+    #search,#search:focus{width:11rem}
+    #search-results{position:fixed;left:0.75rem;right:0.75rem;top:6.4rem;width:auto}
+    #dock{left:auto;right:0.6rem;gap:0.4rem}
+    .dock-btn{height:2.6rem;padding:0 0.7rem}
+    .dock-btn .lb{display:none}
+    #legend{left:0.75rem;right:0.75rem;bottom:calc(5.6rem + env(safe-area-inset-bottom,0px));max-width:none;flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;font-size:0.9rem;scrollbar-width:none}
+    #legend::-webkit-scrollbar{display:none}
+    #legend span{flex-shrink:0;white-space:nowrap}
+    #legend .ringkey{width:auto;white-space:nowrap;flex-shrink:0}
+    #timeline{left:0.75rem;right:0.75rem;width:auto;bottom:calc(0.75rem + env(safe-area-inset-bottom,0px));padding:0.5rem 0.8rem}
+    .tl-label{font-size:0.85rem}
+    #banner,#tourcap{top:auto;bottom:calc(9.5rem + env(safe-area-inset-bottom,0px));left:0.75rem;right:0.75rem;max-width:none}
+    .m-grid{grid-template-columns:1fr}
+    #intro h1{font-size:3rem}
+    #intro p{font-size:1.1rem}
+  }
   /* Línea de tiempo */
   #timeline{position:fixed;bottom:1.25rem;left:1.5rem;width:min(34rem,60vw);display:flex;align-items:center;gap:0.9rem;padding:0.7rem 1.1rem;border-radius:1.1rem;background:rgba(12,15,34,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.18);z-index:6}
   #tl-play{width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgba(123,140,255,.6);background:rgba(123,140,255,.25);color:#fff;font-size:1rem;cursor:pointer;flex-shrink:0}
@@ -171,13 +218,15 @@
   .duo i{display:block;height:100%}
   .cmp-key{display:flex;justify-content:center;gap:1.4rem;font-size:0.95rem;margin-bottom:0.5rem}
   @media(max-width:900px){
-    #panel{width:calc(100vw - 1.75rem)}
+    #panel{top:auto;left:0.5rem;right:0.5rem;bottom:calc(0.5rem + env(safe-area-inset-bottom,0px));width:auto;max-width:none;height:58vh;transform:translateY(130%)}
+    body.panel-open #header{right:0.75rem}
     body.panel-open #topbar{transform:none;opacity:0;pointer-events:none}
     #legend{max-width:92vw}
   }
 </style>
 </head>
 <body>
+<div id="header">
 <div id="title">
   <h1>NovaTech · Universo de la empresa</h1>
   <p>Arrastra para girar · Rueda para zoom · Clic en un departamento para desplegar su equipo</p>
@@ -195,6 +244,8 @@
   <button class="ctrl-btn" id="btn-reset">Vista general</button>
 </div>
 
+</div>
+
 <div id="legend"></div>
 <div id="tip"></div>
 <div id="panel"></div>
@@ -206,13 +257,13 @@
   <small>Arrastra para girar · Rueda para zoom · Enter para entrar</small>
 </div></div>
 <div id="dock">
-  <button class="ctrl-btn dock-btn" id="d-heat">🌡 Mapa de calor</button>
-  <button class="ctrl-btn dock-btn" id="d-alert">🚨 Alertas</button>
-  <button class="ctrl-btn dock-btn on" id="d-links">🔗 Conexiones</button>
-  <button class="ctrl-btn dock-btn" id="d-theme">🎨 Fondo: Galaxia</button>
-  <button class="ctrl-btn dock-btn" id="d-sound">🔇 Sonido: no</button>
-  <button class="ctrl-btn dock-btn" id="d-add">➕ Agregar gente</button>
-  <button class="ctrl-btn dock-btn" id="d-full">⛶ Pantalla completa</button>
+  <button class="ctrl-btn dock-btn" id="d-heat" title="Mapa de calor"><span class="ic">🌡</span><span class="lb">Mapa de calor</span></button>
+  <button class="ctrl-btn dock-btn" id="d-alert" title="Alertas"><span class="ic">🚨</span><span class="lb">Alertas</span></button>
+  <button class="ctrl-btn dock-btn on" id="d-links" title="Conexiones"><span class="ic">🔗</span><span class="lb">Conexiones</span></button>
+  <button class="ctrl-btn dock-btn" id="d-theme" title="Cambiar fondo"><span class="ic">🎨</span><span class="lb">Fondo: Galaxia</span></button>
+  <button class="ctrl-btn dock-btn" id="d-sound" title="Sonido"><span class="ic">🔇</span><span class="lb">Sonido: no</span></button>
+  <button class="ctrl-btn dock-btn" id="d-add" title="Agregar gente"><span class="ic">➕</span><span class="lb">Agregar gente</span></button>
+  <button class="ctrl-btn dock-btn" id="d-full" title="Pantalla completa"><span class="ic">⛶</span><span class="lb">Pantalla completa</span></button>
 </div>
 <div id="modal"><div class="m-box">
   <h2>➕ Agregar empleados</h2>
@@ -486,7 +537,7 @@ const deptLeaders = depts.map((d, i) => dots.find(m => m.userData.person.isLeade
 // ---------- Leyenda inferior ----------
 const legend = document.getElementById('legend');
 legend.innerHTML = depts.map((d, i) => `<span data-i="${i}"><i style="background:${hex(d.c)}"></i>${d.n} (${deptMembers[i].length})</span>`).join('') +
-  '<div class="ringkey">Haz clic en cualquier departamento para abrirlo o cerrarlo · Puedes tener varios o todos abiertos a la vez</div>';
+  '<div class="ringkey"></div>';
 
 function syncLegend() {
   legend.querySelectorAll('span').forEach(el => {
@@ -503,7 +554,7 @@ legend.querySelectorAll('span').forEach(el => el.onclick = () => {
 // ---------- Cámara orbital ----------
 let theta = 0.6, phi = 1.18, dist = 170, tDist = 125, auto = true;   // empieza lejos (pantalla de inicio)
 const target = new THREE.Vector3(), desiredTarget = new THREE.Vector3(), ZERO = new THREE.Vector3();
-let viewShift = 0, focusNode = null;
+let viewShift = 0, viewShiftY = 0, focusNode = null;
 
 function updateCam() {
   camera.position.set(
@@ -772,7 +823,7 @@ function startAmbient() {
 function setSound(on) {
   soundOn = on; if (on && !actx) { try { startAmbient(); } catch (e) { soundOn = on = false; alert('Tu navegador no permite el sonido'); } }
   if (actx) { actx.resume(); master.gain.setTargetAtTime(on ? 0.35 : 0, actx.currentTime, 0.4); }
-  byId('d-sound').textContent = on ? '🔊 Sonido: sí' : '🔇 Sonido: no'; byId('d-sound').classList.toggle('on', on);
+  byId('d-sound').querySelector('.ic').textContent = on ? '🔊' : '🔇'; byId('d-sound').querySelector('.lb').textContent = on ? 'Sonido: sí' : 'Sonido: no'; byId('d-sound').classList.toggle('on', on);
 }
 function blip(freq = 600) {
   if (!soundOn || !actx) return;
@@ -819,7 +870,7 @@ function applyTheme(i) {
   nebulas.forEach(n => n.visible = th.neb); shooters.forEach(sh => sh.l.visible = th.sky);
   links.forEach(L => L.line.material.color.set(th.light ? 0x3347c9 : 0x8fa0ff));
   document.body.classList.toggle('light', th.light);
-  byId('d-theme').textContent = '🎨 Fondo: ' + th.n;
+  byId('d-theme').querySelector('.lb').textContent = 'Fondo: ' + th.n;
 }
 byId('d-theme').onclick = () => { applyTheme((themeI + 1) % themes.length); blip(450); };
 applyTheme(0);
@@ -829,7 +880,7 @@ function legendHint() {
   const k = legend.querySelector('.ringkey'); if (!k) return;
   k.innerHTML = colorMode === 'heat'
     ? 'Mapa de calor: <b style="color:#06d6a0">● 85+ excelente</b> &nbsp; <b style="color:#ffd166">● 70–84 bueno</b> &nbsp; <b style="color:#ff6b6b">● menos de 70</b>'
-    : 'Haz clic en cualquier departamento para abrirlo o cerrarlo · Puedes tener varios o todos abiertos a la vez';
+    : '';
 }
 byId('d-heat').onclick = () => { colorMode = colorMode === 'heat' ? 'dept' : 'heat'; byId('d-heat').classList.toggle('on', colorMode === 'heat'); legendHint(); blip(560); };
 
@@ -946,6 +997,12 @@ byId('f-file').onchange = async e => {
 byId('f-tpl').onclick = () => download('plantilla-novatech.csv', CSV_COLS.join(',') + '\nAna Pérez,Analista de Datos,Inteligencia Artificial,88,64,92,3.5,ana.perez@novatech.com,Bogotá,Híbrido\n');
 byId('f-export').onclick = () => download('novatech-empleados.csv', CSV_COLS.join(',') + '\n' + people.map(p => [p.name, p.role, p.dept.n, p.perf, p.tasks, p.sat, p.years, p.email, p.city, p.mode].map(v => `"${v}"`).join(',')).join('\n'));
 byId('f-clear').onclick = () => { try { localStorage.removeItem('novatech-extra'); } catch (e) {} location.reload(); };
+
+// ---------- Zoom con dos dedos (celular) ----------
+let pinchD = 0;
+const pinchDist = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+cv.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinchD = pinchDist(e); down = false; } }, {passive:true});
+cv.addEventListener('touchmove', e => { if (e.touches.length === 2) { const d = pinchDist(e); tDist = clamp(tDist - (d - pinchD) * 0.15, 10, 115); pinchD = d; down = false; auto = false; } }, {passive:true});
 
 // ---------- Pantalla de inicio y pantalla completa ----------
 byId('in-sub').textContent = `${depts.length} departamentos · ${people.length} personas`;
@@ -1112,12 +1169,16 @@ function animate() {
   starUniforms.time.value = t;
 
   if (auto) theta += 0.0012;
-  dist += (tDist - dist) * 0.08;
+  const portrait = innerWidth / innerHeight < 0.8;   // celular en vertical: más lejos y con más ángulo
+  const wantFov = portrait ? 75 : 60; if (Math.abs(camera.fov - wantFov) > 0.05) camera.fov += (wantFov - camera.fov) * 0.1;
+  dist += (tDist * (portrait ? 1.5 : 1) - dist) * 0.08;
 
   desiredTarget.copy(focusNode ? focusNode.position : ZERO);
   target.lerp(desiredTarget, 0.08);
-  viewShift += ((panel.classList.contains('show') ? panel.offsetWidth / 2 : 0) - viewShift) * 0.08;
-  camera.setViewOffset(innerWidth, innerHeight, viewShift, 0, innerWidth, innerHeight);
+  const open = panel.classList.contains('show'), sheet = innerWidth <= 900;   // sheet = tarjeta abajo (celular)
+  viewShift += ((open && !sheet ? panel.offsetWidth / 2 : 0) - viewShift) * 0.08;
+  viewShiftY += ((open && sheet ? panel.offsetHeight / 2 : 0) - viewShiftY) * 0.08;
+  camera.setViewOffset(innerWidth, innerHeight, viewShift, viewShiftY, innerWidth, innerHeight);
   updateCam();
 
   core.rotation.y = t * 0.2;
