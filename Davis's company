@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaTech · Universo de la empresa</title>
+<style>
+  html{font-size:clamp(15px,1.12vw,26px)}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#03040c;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#e8ecff}
+  canvas{display:block;cursor:grab}
+  canvas.drag{cursor:grabbing}
+
+  /* Título arriba a la izquierda más grande */
+  #title{position:fixed;top:1.25rem;left:1.5rem;pointer-events:none;z-index:5}
+  #title h1{font-size:2.35rem;font-weight:700;letter-spacing:.4px;line-height:1.1;text-shadow:0 2px 18px rgba(0,0,0,.85)}
+  #title p{font-size:1.2rem;opacity:.85;margin-top:0.35rem;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+
+  /* Barra superior derecha: buscador + botones de control */
+  #topbar{position:fixed;top:1.25rem;right:1.5rem;display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;justify-content:flex-end;z-index:10;transition:transform .4s ease}
+  body.panel-open #topbar{transform:translateX(calc(-1 * min(44vw, 62rem) - 0.6rem))}
+
+  .search-wrap{position:relative}
+  #search{width:16.5rem;padding:0.55rem 0.95rem 0.55rem 2.2rem;border-radius:2rem;border:1px solid rgba(255,255,255,.22);background:rgba(12,15,34,.82);backdrop-filter:blur(12px);color:#fff;font-size:0.95rem;outline:none;transition:border-color .2s,width .2s}
+  #search::placeholder{color:rgba(232,236,255,.55)}
+  #search:focus{border-color:#7b8cff;width:19rem}
+  .search-icon{position:absolute;left:0.8rem;top:50%;transform:translateY(-50%);font-size:0.95rem;opacity:.65;pointer-events:none}
+  #search-results{position:absolute;top:calc(100% + 0.45rem);right:0;width:21rem;max-height:18rem;overflow-y:auto;background:rgba(12,15,34,.95);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.18);border-radius:1rem;padding:0.35rem;display:none;box-shadow:0 12px 35px rgba(0,0,0,.65);scrollbar-width:thin}
+  #search-results.open{display:block}
+  .s-item{display:flex;align-items:center;justify-content:space-between;gap:0.6rem;padding:0.55rem 0.75rem;border-radius:0.65rem;cursor:pointer;transition:background .15s}
+  .s-item:hover{background:rgba(255,255,255,.1)}
+  .s-item .s-left{display:flex;align-items:center;gap:0.6rem;min-width:0}
+  .s-dot{width:0.75rem;height:0.75rem;border-radius:50%;flex-shrink:0}
+  .s-name{font-size:0.92rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-role{font-size:0.75rem;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-dept{font-size:0.72rem;padding:0.15rem 0.5rem;border-radius:1rem;background:rgba(255,255,255,.1);flex-shrink:0}
+  .s-empty{padding:0.8rem;text-align:center;font-size:0.85rem;opacity:.65}
+
+  .ctrl-btn{padding:0.55rem 0.95rem;border-radius:2rem;border:1px solid rgba(255,255,255,.22);background:rgba(12,15,34,.82);backdrop-filter:blur(12px);color:#e8ecff;font-size:0.92rem;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s,transform .15s;white-space:nowrap}
+  .ctrl-btn:hover{background:rgba(123,140,255,.28);border-color:#7b8cff}
+  .ctrl-btn:active{transform:scale(.97)}
+  .ctrl-btn.primary{background:rgba(123,140,255,.25);border-color:rgba(123,140,255,.55)}
+
+  /* Leyenda abajo a la izquierda mucho más grande y legible */
+  #legend{position:fixed;bottom:6.2rem;left:1.5rem;display:flex;gap:0.75rem 1.35rem;flex-wrap:wrap;font-size:1.22rem;max-width:66vw;opacity:.95;z-index:5;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+  #legend span{display:flex;align-items:center;gap:0.5rem;cursor:pointer;padding:0.25rem 0.55rem;border-radius:0.65rem;background:rgba(12,15,34,.55);border:1px solid rgba(255,255,255,.1);transition:background .2s,border-color .2s,opacity .2s}
+  #legend span:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+  #legend span.open{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45);font-weight:600}
+  #legend i{width:0.95rem;height:0.95rem;border-radius:50%;display:inline-block;flex-shrink:0}
+  #legend .ringkey{width:100%;font-size:1.02rem;opacity:.85;margin-top:0.15rem}
+
+  #tip{position:fixed;pointer-events:none;background:rgba(15,18,40,.94);border:1px solid rgba(255,255,255,.2);padding:0.45rem 0.85rem;border-radius:0.65rem;font-size:1.05rem;display:none;z-index:20}
+
+  #panel{position:fixed;top:0.875rem;right:0.875rem;bottom:0.875rem;width:min(44vw,62rem);max-width:calc(100vw - 1.75rem);overflow-y:auto;background:rgba(12,15,34,.88);backdrop-filter:blur(1rem);border:1px solid rgba(255,255,255,.14);border-radius:1.25rem;transform:translateX(125%);transition:transform .4s ease;scrollbar-width:thin;z-index:15}
+  #panel.show{transform:none}
+  .hd{position:relative;padding:1.6rem 1.6rem 1.3rem;background:linear-gradient(135deg,var(--c) -80%,transparent 70%)}
+  .close{position:absolute;top:0.75rem;right:1rem;cursor:pointer;font-size:1.6rem;opacity:.7;background:none;border:0;color:inherit}
+  .close:hover{opacity:1}
+  .who{display:flex;gap:1rem;align-items:center}
+  .avatar{width:4.75rem;height:4.75rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.625rem;color:#05060f;background:var(--c);box-shadow:0 0 1.875rem var(--c);flex-shrink:0}
+  .who h2{font-size:1.35rem;line-height:1.15}
+  .who .role{font-size:0.85rem;opacity:.78;margin-top:0.1875rem}
+  .badges{margin-top:0.5rem;display:flex;gap:0.375rem;flex-wrap:wrap}
+  .b{font-size:0.72rem;padding:0.1875rem 0.625rem;border-radius:1.25rem;background:rgba(255,255,255,.1)}
+  .b.st{background:color-mix(in srgb,var(--c) 30%,transparent)}
+  .sec{padding:1.2rem 1.6rem;border-top:1px solid rgba(255,255,255,.07)}
+  .sec h3{font-size:0.85rem;text-transform:uppercase;letter-spacing:1px;opacity:.6;margin-bottom:0.75rem;font-weight:600}
+  .top{display:flex;align-items:center;gap:1.125rem}
+  .gauge{position:relative;width:8rem;height:8rem;flex-shrink:0}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .gauge .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge .num b{font-size:1.875rem}
+  .gauge .num span{font-size:0.72rem;opacity:.65}
+  .ring{animation:ring 1.2s ease-out}
+  @keyframes ring{from{stroke-dashoffset:339.3}}
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.625rem;flex:1}
+  .kpi{background:rgba(255,255,255,.06);border-radius:0.75rem;padding:0.625rem 0.75rem}
+  .kpi b{display:block;font-size:1.5rem}
+  .kpi span{font-size:0.85rem;opacity:.65}
+  .rank{margin-top:0.875rem;font-size:1rem;opacity:.85}
+  .bar{height:0.5rem;background:rgba(255,255,255,.1);border-radius:0.375rem;overflow:hidden;margin:0.3125rem 0 0.75rem}
+  .bar div{height:100%;border-radius:0.375rem;animation:grow 1s ease-out}
+  @keyframes grow{from{width:0}}
+  .lbl{display:flex;justify-content:space-between;font-size:1rem}
+  .draw{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.4s ease-out}
+  @keyframes draw{from{stroke-dashoffset:1}}
+  .proj{display:flex;justify-content:space-between;align-items:center;padding:0.5625rem 0.75rem;background:rgba(255,255,255,.05);border-radius:0.625rem;margin-bottom:0.4375rem;font-size:1rem;cursor:pointer;transition:background .15s}
+  .proj:hover{background:rgba(255,255,255,.1)}
+  .proj em{font-style:normal;font-size:0.75rem;padding:0.15rem 0.55rem;border-radius:0.75rem;background:rgba(255,255,255,.1)}
+  .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.625rem 0.875rem;font-size:1rem}
+  .info small{display:block;font-size:0.68rem;opacity:.55;text-transform:uppercase;letter-spacing:.6px}
+  .info div{word-break:break-word}
+  .tag{display:inline-block;font-size:0.75rem;padding:0.2rem 0.65rem;border-radius:1.25rem;background:rgba(255,255,255,.1);margin:0.15rem 0.25rem 0 0}
+  .nav-btn{display:inline-flex;align-items:center;gap:0.4rem;margin-top:0.7rem;padding:0.38rem 0.85rem;border-radius:1rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:0.82rem;cursor:pointer}
+  .nav-btn:hover{background:rgba(255,255,255,.2)}
+  svg text{fill:#cfd6ff;font-size:0.625rem;font-family:inherit}
+
+  /* Dock izquierdo */
+  #dock{position:fixed;left:1.5rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:0.55rem;z-index:8}
+  .dock-btn{text-align:left;font-size:0.85rem;padding:0.5rem 0.9rem}
+  .ctrl-btn.on{background:rgba(123,140,255,.45);border-color:#7b8cff}
+  body.light #title{color:#10142e}
+  body.light #title h1,body.light #title p{text-shadow:none}
+  body.light #legend .ringkey{color:#10142e;text-shadow:none}
+  /* Botón PDF dentro de la tarjeta */
+  .print-btn{position:absolute;top:0.8rem;right:3.4rem;padding:0.35rem 0.8rem;border-radius:1rem;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:0.8rem;cursor:pointer;z-index:2}
+  .print-btn:hover{background:rgba(255,255,255,.2)}
+  /* Ventana de agregar */
+  #modal{position:fixed;inset:0;background:rgba(3,4,12,.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50}
+  #modal.open{display:flex}
+  .m-box{width:min(44rem,94vw);max-height:92vh;overflow:auto;background:rgba(14,17,40,.97);border:1px solid rgba(255,255,255,.18);border-radius:1.2rem;padding:1.4rem 1.6rem}
+  .m-box h2{font-size:1.3rem;margin-bottom:1rem}
+  .m-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.7rem 0.9rem}
+  .m-grid label{display:flex;flex-direction:column;font-size:0.8rem;opacity:.9;gap:0.25rem}
+  .m-grid input,.m-grid select{padding:0.5rem 0.7rem;border-radius:0.6rem;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font-size:0.95rem;outline:none}
+  .m-grid select option{color:#000}
+  .m-actions{display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem}
+  .m-box hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:1.2rem 0 0.8rem}
+  .m-csv{font-size:0.9rem;opacity:.9;line-height:1.5}
+  #f-msg{margin-top:0.8rem;font-size:0.95rem;min-height:1.2rem}
+  /* Pantalla de inicio */
+  #intro{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at center,rgba(3,4,12,.25),rgba(3,4,12,.88));transition:opacity 1.1s ease}
+  #intro.out{opacity:0;pointer-events:none}
+  .in-box{animation:inup 1.4s ease-out;padding:1rem}
+  @keyframes inup{from{opacity:0;transform:translateY(1.5rem)}}
+  .in-kicker{letter-spacing:0.5rem;font-size:0.9rem;opacity:.7;margin-bottom:0.8rem}
+  #intro h1{font-size:clamp(3rem,7vw,6rem);font-weight:800;background:linear-gradient(90deg,#7b8cff,#f72585,#4cc9f0);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.05}
+  #intro p{font-size:1.3rem;opacity:.85;margin:0.8rem 0 1.8rem}
+  .in-btns{display:flex;gap:0.9rem;justify-content:center;flex-wrap:wrap}
+  .big{font-size:1.1rem;padding:0.8rem 1.6rem}
+  #intro small{display:block;margin-top:1.4rem;opacity:.55;font-size:0.85rem}
+  /* Imprimir = reporte PDF de la tarjeta abierta */
+  @media print{
+    html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+    body>*:not(#panel){display:none!important}
+    #panel{position:static!important;transform:none!important;width:auto!important;max-width:none!important;max-height:none!important;overflow:visible!important;background:#fff!important;color:#111!important;border:0!important;backdrop-filter:none!important;border-radius:0!important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .close,.nav-btn,.print-btn{display:none!important}
+    svg text{fill:#333!important}
+    .kpi,.proj{background:#f0f2fa!important}
+    .bar,.duo{background:#e3e6f2!important}
+    .b,.tag{background:#e8ebf7!important;color:#111!important}
+    .hd{background:none!important;border-bottom:2px solid var(--c)}
+    .sec{border-color:#ddd!important;break-inside:avoid}
+  }
+  /* Línea de tiempo */
+  #timeline{position:fixed;bottom:1.25rem;left:1.5rem;width:min(34rem,60vw);display:flex;align-items:center;gap:0.9rem;padding:0.7rem 1.1rem;border-radius:1.1rem;background:rgba(12,15,34,.85);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.18);z-index:6}
+  #tl-play{width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid rgba(123,140,255,.6);background:rgba(123,140,255,.25);color:#fff;font-size:1rem;cursor:pointer;flex-shrink:0}
+  #tl-play:hover{background:rgba(123,140,255,.5)}
+  .tl-mid{flex:1;min-width:0}
+  .tl-label{font-size:0.95rem;margin-bottom:0.25rem}
+  #tl-range{width:100%;accent-color:#7b8cff;cursor:pointer}
+  .tl-ticks{display:flex;justify-content:space-between;font-size:0.75rem;opacity:.6}
+  /* Aviso de comparación y recorrido */
+  #banner,#tourcap{position:fixed;top:6.2rem;left:1.5rem;max-width:min(40rem,90vw);display:none;z-index:12;border-radius:1.1rem;background:rgba(12,15,34,.9);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2)}
+  #banner{align-items:center;gap:0.8rem;padding:0.75rem 1.2rem;border-color:#7b8cff;font-size:1rem;flex-wrap:wrap}
+  #tourcap{padding:1rem 1.3rem;border-left:0.35rem solid var(--c,#7b8cff)}
+  .tc-t{font-size:1.5rem;font-weight:700}
+  .tc-d{font-size:1.05rem;opacity:.88;margin-top:0.35rem;line-height:1.4}
+  .tc-dots{display:flex;gap:0.35rem;margin-top:0.8rem;align-items:center;flex-wrap:wrap}
+  .tc-dots i{width:0.55rem;height:0.55rem;border-radius:50%;background:rgba(255,255,255,.25)}
+  .tc-dots i.on{background:#fff}
+  .tc-dots button{margin-left:auto}
+  /* Comparación */
+  .cmp-head{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .cmp-head .role{font-size:0.85rem;opacity:.75;margin-top:0.15rem}
+  .cmp-row{display:grid;grid-template-columns:1fr 1.5fr 1fr;text-align:center;align-items:center;font-size:1rem;margin-top:0.6rem}
+  .cmp-row span{font-size:0.85rem;opacity:.7}
+  .win{color:#06d6a0}
+  .duo{display:flex;gap:2px;height:0.5rem;border-radius:0.4rem;overflow:hidden;margin:0.25rem 0 0.5rem}
+  .duo i{display:block;height:100%}
+  .cmp-key{display:flex;justify-content:center;gap:1.4rem;font-size:0.95rem;margin-bottom:0.5rem}
+  @media(max-width:900px){
+    #panel{width:calc(100vw - 1.75rem)}
+    body.panel-open #topbar{transform:none;opacity:0;pointer-events:none}
+    #legend{max-width:92vw}
+  }
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>NovaTech · Universo de la empresa</h1>
+  <p>Arrastra para girar · Rueda para zoom · Clic en un departamento para desplegar su equipo</p>
+</div>
+
+<div id="topbar">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="search" type="text" placeholder="Buscar empleado, rol o área..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+  <button class="ctrl-btn primary" id="btn-expand">Expandir todo</button>
+  <button class="ctrl-btn" id="btn-collapse">Contraer todo</button>
+  <button class="ctrl-btn" id="btn-tour">▶ Recorrido</button>
+  <button class="ctrl-btn" id="btn-reset">Vista general</button>
+</div>
+
+<div id="legend"></div>
+<div id="tip"></div>
+<div id="panel"></div>
+<div id="intro"><div class="in-box">
+  <div class="in-kicker">UNIVERSO EMPRESARIAL</div>
+  <h1>NovaTech</h1>
+  <p id="in-sub"></p>
+  <div class="in-btns"><button class="ctrl-btn primary big" id="in-enter">Entrar al universo</button><button class="ctrl-btn big" id="in-sound">🔊 Entrar con sonido</button></div>
+  <small>Arrastra para girar · Rueda para zoom · Enter para entrar</small>
+</div></div>
+<div id="dock">
+  <button class="ctrl-btn dock-btn" id="d-heat">🌡 Mapa de calor</button>
+  <button class="ctrl-btn dock-btn" id="d-alert">🚨 Alertas</button>
+  <button class="ctrl-btn dock-btn on" id="d-links">🔗 Conexiones</button>
+  <button class="ctrl-btn dock-btn" id="d-theme">🎨 Fondo: Galaxia</button>
+  <button class="ctrl-btn dock-btn" id="d-sound">🔇 Sonido: no</button>
+  <button class="ctrl-btn dock-btn" id="d-add">➕ Agregar gente</button>
+  <button class="ctrl-btn dock-btn" id="d-full">⛶ Pantalla completa</button>
+</div>
+<div id="modal"><div class="m-box">
+  <h2>➕ Agregar empleados</h2>
+  <div class="m-grid">
+    <label>Nombre<input id="f-name" placeholder="Ej: Ana Pérez"></label>
+    <label>Cargo<input id="f-role" placeholder="Ej: Analista de Datos"></label>
+    <label>Departamento<select id="f-dept"></select></label>
+    <label>Rendimiento (40–100)<input id="f-perf" type="number" min="40" max="100" value="80"></label>
+    <label>Tareas completadas<input id="f-tasks" type="number" value="50"></label>
+    <label>Satisfacción %<input id="f-sat" type="number" value="85"></label>
+    <label>Años en la empresa<input id="f-years" type="number" step="0.1" value="2"></label>
+    <label>Correo<input id="f-email" placeholder="(opcional)"></label>
+    <label>Ciudad<input id="f-city" placeholder="(opcional)"></label>
+    <label>Modalidad<select id="f-mode"><option>Presencial</option><option>Híbrido</option><option>Remoto</option></select></label>
+  </div>
+  <div class="m-actions"><button class="ctrl-btn primary" id="f-add">Agregar al universo</button></div>
+  <hr>
+  <div class="m-csv"><b>Importar muchos a la vez:</b> en Excel guarda tu lista como <b>CSV</b> y súbela aquí.<br>
+    <input type="file" id="f-file" accept=".csv,text/csv" style="margin-top:.5rem"></div>
+  <div class="m-actions"><button class="ctrl-btn" id="f-tpl">Descargar plantilla</button><button class="ctrl-btn" id="f-export">Exportar todos (CSV)</button><button class="ctrl-btn" id="f-clear">Borrar los agregados</button><button class="ctrl-btn" id="f-close">Cerrar</button></div>
+  <div id="f-msg"></div>
+</div></div>
+<div id="banner"></div>
+<div id="tourcap"></div>
+<div id="timeline">
+  <button id="tl-play" title="Reproducir meses">▶</button>
+  <div class="tl-mid">
+    <div class="tl-label">Mes: <b id="tl-month">Dic</b> · rendimiento promedio <b id="tl-avg"></b></div>
+    <input id="tl-range" type="range" min="0" max="5" step="1" value="5">
+    <div class="tl-ticks"><span>Jul</span><span>Ago</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dic</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---------- Datos (8 Departamentos, 100 Personas) ----------
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+const depts = [
+  {n:'Ingeniería', code:'ING', c:0x4cc9f0, roles:['Desarrolladora Frontend','Desarrollador Backend','Ingeniero DevOps','Líder Técnico','QA Tester'], proj:['App móvil v3','Migración a la nube','API de pagos','Panel de analítica']},
+  {n:'Diseño', code:'DIS', c:0xf72585, roles:['Diseñadora UX','Diseñador Gráfico','Editor Multimedia','Directora Creativa'], proj:['Rediseño de marca','Sistema de diseño','Campaña de video','Nueva web']},
+  {n:'Ventas', code:'VEN', c:0xffd166, roles:['Ejecutivo de Ventas','Gerente Comercial','Asesora de Clientes','Business Developer'], proj:['Cuentas corporativas','Expansión LATAM','Programa de referidos','Renovaciones Q1']},
+  {n:'Operaciones', code:'OPE', c:0x06d6a0, roles:['Coordinador Logístico','Analista de Procesos','Jefe de Operaciones','Técnico de Soporte'], proj:['Automatización de pedidos','Control de calidad','Optimización de rutas','Centro de ayuda']},
+  {n:'Recursos Humanos', code:'RH', c:0xb388ff, roles:['Reclutadora','Analista de Talento','Gerente de RH'], proj:['Plan de capacitación','Clima laboral','Onboarding digital','Evaluaciones 360']},
+  {n:'Inteligencia Artificial', code:'IA', c:0x00f5d4, roles:['Ingeniera de ML','Científico de Datos','Especialista NLP','Arquitecto de IA'], proj:['Asistente autónomo','Motor predictivo','Visión por computadora','Optimización LLM']},
+  {n:'Producto', code:'PRO', c:0xff7b54, roles:['Product Manager','Product Owner','Investigador UX','Estratega de Producto'], proj:['Roadmap Q2','Lanzamiento Enterprise','Métricas de retención','Portal de clientes']},
+  {n:'Finanzas', code:'FIN', c:0x80ff72, roles:['Analista Financiero','Controller','Auditor Interno','Especialista Tesorería'], proj:['Presupuesto anual','Automatización contable','Ronda Serie B','Proyección fiscal']}
+];
+
+const nombres = ['Valentina','Mateo','Camila','Santiago','Sofía','Daniel','Isabella','Sebastián','Mariana','Andrés','Luciana','Nicolás','Daniela','Felipe','Gabriela','Samuel','Paula','Julián','Andrea','Emilio','Carolina','Tomás','Natalia','Diego','Laura','Joaquín','Juliana','Alejandro','Manuela','Esteban','Valeria','Matías','Antonella','David','Sara','Juan','Elena','Carlos','Renata','Gabriel'];
+const apellidos = ['García','Rodríguez','Martínez','López','Gómez','Torres','Ramírez','Vargas','Castro','Rojas','Herrera','Mendoza','Salcedo','Ortiz','Navarro','Peña','Cruz','Silva','Daza','Morales','Reyes','Delgado','Aguilar','Paredes'];
+const skillsList = ['Liderazgo','Trabajo en equipo','Creatividad','Comunicación','Puntualidad','Resolución de problemas','Adaptabilidad','Análisis'];
+const radarNames = ['Calidad','Velocidad','Equipo','Comunicación','Liderazgo'];
+const meses = ['Jul','Ago','Sep','Oct','Nov','Dic'];
+const goalsList = ['Cumplir entregas a tiempo','Capacitación del trimestre','Reducir errores','Mentoría a compañeros','Mejorar satisfacción del cliente'];
+
+const people = [];
+for (let i = 0; i < 100; i++) {
+  const d = depts[i % depts.length];
+  const perf = Math.round(55 + rnd() * 45);
+  const nm = pick(nombres), ap = pick(apellidos);
+  let m = clamp(perf - 10 + rnd() * 8, 40, 100); const hist = [];
+  for (let k = 0; k < 6; k++) { hist.push(Math.round(m)); m = clamp(m + (perf - m) * .35 + (rnd() - .4) * 8, 40, 100); }
+  hist[5] = perf;
+  const projs = [...d.proj].sort(() => rnd() - .5).slice(0, 2 + Math.floor(rnd() * 2));
+  people.push({
+    id: i, dept: d, name: nm + ' ' + ap, role: pick(d.roles), perf,
+    tasks: Math.round(20 + rnd() * 80), sat: Math.round(60 + rnd() * 40), years: (1 + rnd() * 8).toFixed(1),
+    hist, radar: radarNames.map(() => Math.round(clamp(perf + (rnd() - .5) * 30, 40, 100))),
+    projects: projs.map(p => ({n: p, pct: Math.round(20 + rnd() * 80)})),
+    goals: [...goalsList].sort(() => rnd() - .5).slice(0, 3).map(g => ({n: g, pct: Math.round(clamp(perf + (rnd() - .5) * 40, 25, 100))})),
+    email: norm(nm) + '.' + norm(ap) + '@novatech.com',
+    mode: pick(['Presencial','Híbrido','Remoto']), city: pick(['Nueva York','Bogotá','Medellín','Ciudad de México']),
+    status: pick(['Disponible','En reunión','En proyecto','Concentrado']),
+    hours: Math.round(36 + rnd() * 10), att: Math.round(88 + rnd() * 12),
+    skills: [pick(skillsList), pick(skillsList), pick(skillsList)].filter((v, k, a) => a.indexOf(v) === k)
+  });
+}
+let month = 5;   // 0 = Jul ... 5 = Dic
+people.forEach(p => Object.defineProperty(p, 'perf', {get() { return this.hist[month]; }, enumerable:true, configurable:true}));
+const heads = ['Director de Ingeniería','Directora Creativa','Directora de Ventas','Jefe de Operaciones','Gerente de RH','Directora de IA','Director de Producto','Director Financiero'];
+depts.forEach((d, i) => { const l = people.find(p => p.dept === d); l.isLeader = true; l.role = heads[i]; });
+const leaderOf = p => people.find(q => q.isLeader && q.dept === p.dept);
+let ranked = [];
+function recalcRank() { ranked = [...people].sort((a, b) => b.perf - a.perf); people.forEach(p => p.rank = ranked.indexOf(p) + 1); }
+recalcRank();
+
+const avg = (arr, k) => Math.round(arr.reduce((s, p) => s + p[k], 0) / arr.length);
+
+// ---------- Escena ----------
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+function glowTexture(color) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), r = g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0, color); r.addColorStop(.3, color.replace('1)', '.35)')); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------- Estrellas parpadeantes y nebulosas en todo el entorno ----------
+const starUniforms = {time:{value:0}, pr:{value:renderer.getPixelRatio()}};
+const starMat = new THREE.ShaderMaterial({
+  uniforms: starUniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute float size; attribute float phase; attribute vec3 col; uniform float time; uniform float pr;
+    varying vec3 vC; varying float vT;
+    void main(){ vC = col; vT = 0.65 + 0.35 * sin(time * (1.0 + phase) + phase * 20.0);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * pr * (900.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vT;
+    void main(){ vec2 p = gl_PointCoord - 0.5; float d = length(p);
+      float core = smoothstep(0.5, 0.0, d); float spike = max(0.0, 1.0 - abs(p.x) * 14.0) * max(0.0, 1.0 - abs(p.y) * 2.0) + max(0.0, 1.0 - abs(p.y) * 14.0) * max(0.0, 1.0 - abs(p.x) * 2.0);
+      float a = (pow(core, 3.0) + spike * 0.25 * core) * vT; if (a < 0.01) discard; gl_FragColor = vec4(vC, a); }`
+});
+const palette = [[1,1,1],[.7,.8,1],[1,.9,.7],[1,.7,.6],[.6,.7,1]];
+function makeStars(n, build) {
+  const pos = [], size = [], phase = [], col = [];
+  for (let i = 0; i < n; i++) {
+    const p = build(); pos.push(p[0], p[1], p[2]);
+    const big = Math.random() < 0.1; size.push(big ? 5 + Math.random() * 5 : 1 + Math.random() * 2.2);
+    phase.push(Math.random()); const c = palette[Math.floor(Math.random() * palette.length)]; col.push(...c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+  g.setAttribute('phase', new THREE.Float32BufferAttribute(phase, 1));
+  g.setAttribute('col', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Points(g, starMat);
+}
+const sphere = () => { const r = 320 + Math.random() * 520, t = Math.random() * 6.283, p = Math.acos(2 * Math.random() - 1); return [r * Math.sin(p) * Math.cos(t), r * Math.cos(p), r * Math.sin(p) * Math.sin(t)]; };
+const bandRnd = () => { const t = Math.random() * 6.283, r = 420 + Math.random() * 420, y = (Math.random() + Math.random() + Math.random() - 1.5) * 95; return [Math.cos(t) * r, y, Math.sin(t) * r]; };
+const starsA = makeStars(2400, sphere), starsB = makeStars(4800, bandRnd);
+const sky = new THREE.Group(); sky.add(starsA, starsB); sky.rotation.z = 0.5; scene.add(sky);
+
+const nebulas = [];
+// 14 nebulosas suaves distribuidas por todo el espacio
+[
+  [0x6a3df0,-500,120,-300,1050,0.26],
+  [0xf72585,420,-80,-500,1050,0.24],
+  [0x1e88ff,-100,250,520,1050,0.26],
+  [0x00d4aa,600,200,300,1050,0.24],
+  [0x9b5de5,-600,-150,200,1050,0.25],
+  [0x3a0ca3,120,-420,-380,1150,0.28],
+  [0x4cc9f0,520,340,-240,1000,0.22],
+  [0xb5179e,-360,390,-420,1050,0.23],
+  [0x06d6a0,-480,-340,-350,1100,0.22],
+  [0x4361ee,320,-380,450,1150,0.25],
+  [0x7209b7,-220,-120,620,1100,0.24],
+  [0x00bbf9,640,-160,-80,1050,0.22],
+  [0x560bad,40,480,160,1150,0.24],
+  [0x2ec4b6,-620,210,-120,1050,0.22]
+].forEach(n => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:glowTexture('rgba(' + [n[0]>>16, (n[0]>>8)&255, n[0]&255].join(',') + ',1)'),
+    blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, opacity:n[5], fog:false
+  }));
+  s.position.set(n[1], n[2], n[3]); s.scale.set(n[4], n[4], 1); scene.add(s); nebulas.push(s);
+});
+
+// Estrellas fugaces
+const shooters = [];
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:0}));
+  scene.add(l); shooters.push({l, life:-Math.random() * 6, v:new THREE.Vector3(), p:new THREE.Vector3()});
+}
+function launch(s) {
+  const r = 240, t = Math.random() * 6.283;
+  s.p.set(Math.cos(t) * r, 60 + Math.random() * 120, Math.sin(t) * r);
+  s.v.set(-Math.sin(t) * 3 + (Math.random() - .5), -1.2, Math.cos(t) * 3); s.life = 1;
+}
+
+// ---------- Empresa en el centro ----------
+const core = new THREE.Group();
+const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshBasicMaterial({color:0x7b8cff}));
+const wire = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 1), new THREE.MeshBasicMaterial({color:0xaab4ff, wireframe:true, transparent:true, opacity:.5}));
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture('rgba(123,140,255,1)'), blending:THREE.AdditiveBlending, depthWrite:false}));
+halo.scale.set(14, 14, 1);
+core.add(inner, wire, halo); core.scale.setScalar(2.4); scene.add(core);
+inner.userData = {company:true};
+
+// ---------- Departamentos (8 sistemas orbitales independientes) ----------
+const deptNodes = [];
+const openDepts = new Set();
+const deptOrbitR = 26;
+
+depts.forEach((d, di) => {
+  const ang = (di / depts.length) * Math.PI * 2;
+  const y = Math.sin(di * 1.45) * 4.5;
+  const g = new THREE.Group();
+  const dCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 2), new THREE.MeshBasicMaterial({color:d.c}));
+  const dWire = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), new THREE.MeshBasicMaterial({color:d.c, wireframe:true, transparent:true, opacity:.55}));
+  const rgb = [16, 8, 0].map(s => (d.c >> s) & 255).join(',');
+  const dHalo = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture(`rgba(${rgb},1)`), blending:THREE.AdditiveBlending, depthWrite:false, opacity:.85}));
+  dHalo.scale.set(8.5, 8.5, 1); dHalo.raycast = () => {};
+  const hitm = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 8), new THREE.MeshBasicMaterial({visible:false}));
+  g.add(dCore, dWire, dHalo, hitm);
+
+  // Línea desde NovaTech al departamento + bolita viajando
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color:d.c, transparent:true, opacity:.24}));
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({color:d.c, transparent:true, opacity:.85}));
+  scene.add(g, line, pulse);
+
+  g.userData = {
+    dept: d, index: di, ang, y, radius: deptOrbitR,
+    core: dCore, wire: dWire, line, pulse,
+    pulseT: di / depts.length, pulseSpeed: 0.22 + rnd() * 0.1,
+    speed: 0.032, phase: di * 0.9
+  };
+  deptNodes.push(g);
+});
+
+const WHITE_GLOW = glowTexture('rgba(255,255,255,1)');
+
+// ---------- Personas orbitando su departamento ----------
+const dots = [];
+const deptMembers = depts.map(d => people.filter(p => p.dept === d));
+
+function buildPerson(p) {
+  const di = depts.indexOf(p.dept);
+  const siblings = deptMembers[di];
+  const si = siblings.indexOf(p);
+  const localRadius = p.isLeader ? 3.0 : 4.4 + (si % 3) * 1.95 + (rnd() - .5) * 0.7;
+  const ang = (si / siblings.length) * Math.PI * 2 + rnd() * 0.35;
+  const y = ((si % 3) - 1) * 1.8 + (rnd() - .5) * 0.9;
+
+  const m = new THREE.Group(), base = 0.5 + p.perf / 100 * 0.25;
+  const pCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.38, 2), new THREE.MeshBasicMaterial({color:p.dept.c}));
+  const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 1), new THREE.MeshBasicMaterial({color:p.dept.c, wireframe:true, transparent:true, opacity:.55}));
+  const rgb = [16, 8, 0].map(s => (p.dept.c >> s) & 255).join(',');
+  const g = new THREE.Sprite(new THREE.SpriteMaterial({map:WHITE_GLOW, color:p.dept.c, blending:THREE.AdditiveBlending, depthWrite:false}));
+  g.scale.set(3.0, 3.0, 1); g.raycast = () => {};
+  const hitm = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 8), new THREE.MeshBasicMaterial({visible:false}));
+  m.add(pCore, shell, g, hitm); m.scale.setScalar(0.001);
+  if (p.isLeader) {
+    shell.material.color.set(0xffd700);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.38, 5), new THREE.MeshBasicMaterial({color:0xffd700}));
+    crown.position.y = 0.85; m.add(crown);
+  }
+
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color:p.dept.c, transparent:true, opacity:0}));
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshBasicMaterial({color:p.dept.c, transparent:true, opacity:0}));
+  scene.add(m, line, pulse);
+
+  m.userData = {
+    person: p, deptIndex: di, localRadius, ang, y, base,
+    core: pCore, shell, line, pulse,
+    expand: 0,
+    pulseT: rnd(), pulseSpeed: 0.28 + (p.perf / 100) * 0.32,
+    speed: (0.06 + rnd() * 0.1) * (si % 2 === 0 ? 1 : -1), phase: rnd() * 6
+  };
+  const mini = new THREE.Mesh(new THREE.SphereGeometry(p.isLeader ? 0.2 : 0.12, 10, 10), new THREE.MeshBasicMaterial({color: p.isLeader ? 0xffd700 : p.dept.c, transparent:true, opacity:0}));
+  scene.add(mini);
+  Object.assign(m.userData, {glow: g, mini, mAng: rnd() * 6.283, mR: 2.7 + (si % 4) * 0.45, mY: (rnd() - .5) * 1.6, mSpeed: (0.5 + rnd() * 0.6) * (si % 2 ? 1 : -1)});
+  dots.push(m);
+  return m;
+}
+people.forEach(buildPerson);
+
+const deptLeaders = depts.map((d, i) => dots.find(m => m.userData.person.isLeader && m.userData.deptIndex === i));
+
+// ---------- Leyenda inferior ----------
+const legend = document.getElementById('legend');
+legend.innerHTML = depts.map((d, i) => `<span data-i="${i}"><i style="background:${hex(d.c)}"></i>${d.n} (${deptMembers[i].length})</span>`).join('') +
+  '<div class="ringkey">Haz clic en cualquier departamento para abrirlo o cerrarlo · Puedes tener varios o todos abiertos a la vez</div>';
+
+function syncLegend() {
+  legend.querySelectorAll('span').forEach(el => {
+    el.classList.toggle('open', openDepts.has(+el.dataset.i));
+  });
+}
+
+legend.querySelectorAll('span').forEach(el => el.onclick = () => {
+  const i = +el.dataset.i;
+  if (tour.on) stopTour();
+  toggleDept(i);
+});
+
+// ---------- Cámara orbital ----------
+let theta = 0.6, phi = 1.18, dist = 170, tDist = 125, auto = true;   // empieza lejos (pantalla de inicio)
+const target = new THREE.Vector3(), desiredTarget = new THREE.Vector3(), ZERO = new THREE.Vector3();
+let viewShift = 0, focusNode = null;
+
+function updateCam() {
+  camera.position.set(
+    target.x + dist * Math.sin(phi) * Math.cos(theta),
+    target.y + dist * Math.cos(phi),
+    target.z + dist * Math.sin(phi) * Math.sin(theta)
+  );
+  camera.lookAt(target);
+}
+const cv = renderer.domElement;
+let down = false, moved = 0, lx = 0, ly = 0;
+cv.addEventListener('pointerdown', e => { if (tour.on) stopTour(); down = true; moved = 0; lx = e.clientX; ly = e.clientY; cv.classList.add('drag'); });
+addEventListener('pointerup', e => { cv.classList.remove('drag'); if (down && moved < 5 && e.target === cv) clickAt(e); down = false; });
+addEventListener('pointermove', e => {
+  if (down) {
+    const dx = e.clientX - lx, dy = e.clientY - ly; moved += Math.abs(dx) + Math.abs(dy);
+    theta -= dx * 0.005; phi = clamp(phi - dy * 0.005, 0.15, Math.PI - 0.15); lx = e.clientX; ly = e.clientY; auto = false;
+  }
+  hover(e);
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); tDist = clamp(tDist + e.deltaY * 0.05, 10, 115); }, {passive:false});
+
+// ---------- Tarjetas con gráficos ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const tip = document.getElementById('tip'), panel = document.getElementById('panel');
+let selected = null;
+const perfColor = v => v >= 85 ? '#06d6a0' : v >= 70 ? '#ffd166' : '#ff6b6b';
+const perfLabel = v => v >= 85 ? 'Excelente' : v >= 70 ? 'Bueno' : 'Por mejorar';
+
+function gauge(v, c) {
+  return `<div class="gauge"><svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/>
+  <circle class="ring" cx="64" cy="64" r="54" fill="none" stroke="${c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="339.3" stroke-dashoffset="${339.3 * (1 - v / 100)}"/></svg>
+  <div class="num"><b style="color:${c}">${v}%</b><span>${perfLabel(v)}</span></div></div>`;
+}
+function radar(vals, c, vals2, c2) {
+  const cx = 200, cy = 135, R = 88, n = vals.length;
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  let grid = [.25, .5, .75, 1].map(f => `<polygon points="${vals.map((_, i) => pt(i, R * f).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,.12)"/>`).join('');
+  grid += vals.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="rgba(255,255,255,.1)"/>`).join('');
+  const poly = vals.map((v, i) => pt(i, R * v / 100).join(',')).join(' ');
+  const labels = vals.map((v, i) => { const [x, y] = pt(i, R + 22); const an = Math.abs(x - cx) < 6 ? 'middle' : (x > cx ? 'start' : 'end');
+    return `<text x="${x}" y="${y}" text-anchor="${an}" dominant-baseline="middle" style="font-size:13px">${radarNames[i]}${vals2 ? '' : ' <tspan style="font-weight:700;fill:#fff">' + v + '</tspan>'}</text>`; }).join('');
+  const extra = vals2 ? `<polygon points="${vals2.map((v, i) => pt(i, R * v / 100).join(',')).join(' ')}" fill="${c2}" fill-opacity=".25" stroke="${c2}" stroke-width="2"/>` + vals2.map((v, i) => `<circle cx="${pt(i, R * v / 100)[0]}" cy="${pt(i, R * v / 100)[1]}" r="3.5" fill="${c2}"/>`).join('') : '';
+  return `<svg viewBox="0 0 400 270" width="100%">${grid}<polygon points="${poly}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="2"/>${vals.map((v, i) => `<circle cx="${pt(i, R * v / 100)[0]}" cy="${pt(i, R * v / 100)[1]}" r="3.5" fill="${c}"/>`).join('')}${extra}${labels}</svg>`;
+}
+function line(vals, c, avgLine) {
+  const W = 380, H = 130, px = 28, py = 16, lo = 30, hi = 100;
+  const x = i => px + i * (W - px * 2) / (vals.length - 1), y = v => H - py - (v - lo) / (hi - lo) * (H - py * 2);
+  const d = vals.map((v, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(v)).join(' ');
+  const area = d + ` L${x(vals.length - 1)} ${H - py} L${x(0)} ${H - py} Z`;
+  const grid = [40, 60, 80, 100].map(g => `<line x1="${px}" x2="${W - px}" y1="${y(g)}" y2="${y(g)}" stroke="rgba(255,255,255,.08)"/><text x="${px - 6}" y="${y(g)}" text-anchor="end" dominant-baseline="middle">${g}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H + 8}" width="100%"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+  ${grid}<line x1="${px}" x2="${W - px}" y1="${y(avgLine)}" y2="${y(avgLine)}" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 4"/>
+  <path d="${area}" fill="url(#lg)"/><path class="draw" pathLength="1" d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>
+  ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${c}"/><text x="${x(i)}" y="${y(v) - 9}" text-anchor="middle">${v}</text><text x="${x(i)}" y="${H + 4}" text-anchor="middle" opacity=".6">${meses[i]}</text>`).join('')}</svg>
+  <div style="font-size:11px;opacity:.55;margin-top:2px">Línea punteada = promedio de la empresa (${avgLine}%)</div>`;
+}
+const bars = list => list.map(g => `<div class="lbl"><span>${g.n}</span><b>${g.pct}%</b></div><div class="bar"><div style="width:${g.pct}%;background:${perfColor(g.pct)}"></div></div>`).join('');
+
+const PRINT_BTN = '<button class="print-btn" onclick="printReport()" title="Guardar como PDF">🖨 PDF</button>';
+let currentCard = null;
+function showPanel(fn) {
+  currentCard = fn;
+  panel.innerHTML = fn() + PRINT_BTN;
+  panel.scrollTop = 0;
+  panel.classList.add('show');
+  document.body.classList.add('panel-open');
+}
+
+function personCard(p) {
+  const c = hex(p.dept.c), ini = p.name.split(' ').map(w => w[0]).join('');
+  const trend = p.hist[month] - p.hist[0], di = depts.indexOf(p.dept);
+  return `<div style="--c:${c}"><div class="hd"><button class="close" onclick="closePanel()">×</button>
+    <div class="who"><div class="avatar" style="background:none;overflow:hidden">${avatarSVG(p)}</div><div><h2>${p.name}</h2><div class="role">${p.role}</div>
+    <div class="badges"><span class="b" style="background:${c};color:#05060f;font-weight:600">${p.dept.n}</span><span class="b st">● ${p.status}</span><span class="b">ID #${String(p.id + 1).padStart(3, '0')}</span>${p.isLeader ? '<span class="b" style="background:#ffd700;color:#05060f;font-weight:600">👑 Líder del equipo</span>' : ''}</div>
+    <button class="nav-btn" onclick="openDept(${di}, true)">← Ver equipo de ${p.dept.n}</button>
+    <button class="nav-btn" onclick="startCompare(${p.id})">⚖ Comparar con otra persona</button></div></div></div>
+    <div class="sec"><h3>Rendimiento en ${meses[month]}</h3><div class="top">${gauge(p.perf, perfColor(p.perf))}
+      <div class="kpis"><div class="kpi"><b>${p.tasks}</b><span>Tareas completadas</span></div><div class="kpi"><b>${p.sat}%</b><span>Satisfacción</span></div>
+      <div class="kpi"><b>${p.att}%</b><span>Asistencia</span></div><div class="kpi"><b>${p.hours}h</b><span>Horas / semana</span></div></div></div>
+      <div class="rank">🏆 Puesto <b>#${p.rank}</b> de ${people.length} en la empresa · Tendencia <b style="color:${trend >= 0 ? '#06d6a0' : '#ff6b6b'}">${trend >= 0 ? '▲ +' : '▼ '}${trend} pts</b> ${month ? 'desde Jul' : '(mes inicial)'}</div></div>
+    <div class="sec"><h3>Evolución mensual</h3>${line(p.hist, c, avg(people, 'perf'))}</div>
+    <div class="sec"><h3>Perfil de habilidades</h3>${radar(p.radar, c)}</div>
+    <div class="sec"><h3>Proyectos actuales</h3>${p.projects.map(j => `<div class="proj"><span>${j.n}</span><em>${j.pct}% listo</em></div><div class="bar" style="margin-top:-2px"><div style="width:${j.pct}%;background:${c}"></div></div>`).join('')}</div>
+    <div class="sec"><h3>Objetivos del trimestre</h3>${bars(p.goals)}</div>
+    <div class="sec"><h3>Información</h3><div class="info"><div><small>Correo</small>${p.email}</div><div><small>Ciudad</small>${p.city}</div>
+      <div><small>Modalidad</small>${p.mode}</div><div><small>Antigüedad</small>${p.years} años</div><div><small>Reporta a</small>${p.isLeader ? 'Dirección general' : leaderOf(p).name}</div></div>
+      <div style="margin-top:12px"><small style="font-size:10px;opacity:.5;text-transform:uppercase;letter-spacing:.6px">Fortalezas</small><br>${p.skills.map(s => `<span class="tag">${s}</span>`).join('')}</div></div></div>`;
+}
+
+function deptCard(di) {
+  const d = depts[di], c = hex(d.c), list = deptMembers[di];
+  const sorted = [...list].sort((a, b) => b.perf - a.perf);
+  return `<div style="--c:${c}"><div class="hd"><button class="close" onclick="closePanel()">×</button>
+    <div class="who"><div class="avatar">${d.code}</div><div><h2>${d.n}</h2><div class="role">Sistema departamental · ${list.length} integrantes desplegados</div>
+    <button class="nav-btn" onclick="closeDept(${di})">Cerrar este departamento</button></div></div></div>
+    <div class="sec"><h3>Rendimiento del área</h3><div class="top">${gauge(avg(list, 'perf'), perfColor(avg(list, 'perf')))}
+      <div class="kpis"><div class="kpi"><b>${list.length}</b><span>Personas</span></div><div class="kpi"><b>${avg(list, 'sat')}%</b><span>Satisfacción</span></div>
+      <div class="kpi"><b>${avg(list, 'att')}%</b><span>Asistencia</span></div><div class="kpi"><b>${avg(list, 'tasks')}</b><span>Tareas prom.</span></div></div></div></div>
+    <div class="sec"><h3>Integrantes del departamento (clic para ver perfil)</h3>${sorted.map(p => `<div class="proj" onclick="focusPerson(${p.id})"><span>${p.isLeader ? '👑 ' : ''}<b>${p.name}</b> · <span style="opacity:.75">${p.role}</span></span><em>${p.perf}%</em></div>`).join('')}</div></div>`;
+}
+
+function companyCard() {
+  const c = '#7b8cff', top = ranked.slice(0, 5);
+  return `<div style="--c:${c}"><div class="hd"><button class="close" onclick="closePanel()">×</button><div class="who"><div class="avatar">NT</div><div><h2>NovaTech</h2><div class="role">Núcleo central · ${depts.length} departamentos · ${people.length} empleados</div></div></div></div>
+    <div class="sec"><h3>Rendimiento global</h3><div class="top">${gauge(avg(people, 'perf'), perfColor(avg(people, 'perf')))}
+      <div class="kpis"><div class="kpi"><b>${people.length}</b><span>Empleados</span></div><div class="kpi"><b>${avg(people, 'sat')}%</b><span>Satisfacción</span></div>
+      <div class="kpi"><b>${avg(people, 'att')}%</b><span>Asistencia</span></div><div class="kpi"><b>${depts.length}</b><span>Departamentos</span></div></div></div></div>
+    <div class="sec"><h3>Departamentos (clic para desplegar)</h3>${depts.map((d, i) => { const l = deptMembers[i], v = avg(l, 'perf'); return `<div style="cursor:pointer" onclick="openDept(${i}, true)"><div class="lbl"><span>${d.n} (${l.length}) ${openDepts.has(i) ? '· Abierto' : ''}</span><b>${v}%</b></div><div class="bar"><div style="width:${v}%;background:${hex(d.c)}"></div></div></div>`; }).join('')}</div>
+    <div class="sec"><h3>Top 5 de la empresa</h3>${top.map((p, i) => `<div class="proj" onclick="focusPerson(${p.id})"><span>${['🥇', '🥈', '🥉', '4.', '5.'][i]} ${p.name} · ${p.dept.n}</span><em>${p.perf}%</em></div>`).join('')}</div></div>`;
+}
+
+// ---------- Acciones de apertura múltiple y búsqueda ----------
+function openDept(di, focus = true) {
+  blip(520);
+  openDepts.add(di);
+  syncLegend();
+  const dn = deptNodes[di];
+  selected = dn;
+  if (focus) {
+    focusNode = dn;
+    tDist = 24;
+  }
+  showPanel(() => deptCard(di));
+}
+
+function closeDept(di) {
+  blip(380);
+  openDepts.delete(di);
+  syncLegend();
+  if (selected === deptNodes[di]) closePanel();
+}
+
+function toggleDept(di) {
+  if (openDepts.has(di)) closeDept(di);
+  else openDept(di, true);
+}
+
+function focusPerson(id) {
+  blip(660);
+  const dot = dots.find(d => d.userData.person.id === id);
+  if (!dot) return;
+  const di = dot.userData.deptIndex;
+  if (compareBase && compareBase.id === id) return;
+  if (compareBase) {
+    const A = compareBase; compareBase = null; updateBanner();
+    openDepts.add(di); openDepts.add(depts.indexOf(A.dept)); syncLegend();
+    selected = null; focusNode = null; tDist = 84;
+    showPanel(() => compareCard(A, dot.userData.person)); return;
+  }
+  openDepts.add(di);
+  syncLegend();
+  selected = dot;
+  focusNode = dot;
+  tDist = 16;
+  showPanel(() => personCard(dot.userData.person));
+}
+
+function closePanel() {
+  panel.classList.remove('show');
+  document.body.classList.remove('panel-open');
+  selected = null;
+}
+
+// Botones superiores
+document.getElementById('btn-expand').onclick = () => {
+  if (tour.on) stopTour();
+  depts.forEach((_, i) => openDepts.add(i));
+  syncLegend();
+  focusNode = null;
+  tDist = openDepts.size > 3 ? 74 : 62;
+};
+
+document.getElementById('btn-collapse').onclick = () => {
+  if (tour.on) stopTour();
+  openDepts.clear();
+  syncLegend();
+  focusNode = null;
+  closePanel();
+  tDist = 62;
+};
+
+document.getElementById('btn-reset').onclick = () => {
+  if (tour.on) stopTour();
+  focusNode = null;
+  closePanel();
+  tDist = openDepts.size > 0 ? 72 : 62;
+};
+
+// Buscador interactivo
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+
+function renderSearch(q) {
+  const term = norm(q.trim());
+  if (!term) {
+    searchResults.classList.remove('open');
+    return;
+  }
+  const matches = people.filter(p =>
+    norm(p.name).includes(term) ||
+    norm(p.role).includes(term) ||
+    norm(p.dept.n).includes(term)
+  ).slice(0, 12);
+
+  if (!matches.length) {
+    searchResults.innerHTML = '<div class="s-empty">Sin resultados para "' + q + '"</div>';
+  } else {
+    searchResults.innerHTML = matches.map(p => `
+      <div class="s-item" data-id="${p.id}">
+        <div class="s-left">
+          <span class="s-dot" style="background:${hex(p.dept.c)}"></span>
+          <div style="min-width:0">
+            <div class="s-name">${p.name}</div>
+            <div class="s-role">${p.role}</div>
+          </div>
+        </div>
+        <span class="s-dept">${p.dept.n}</span>
+      </div>
+    `).join('');
+  }
+  searchResults.classList.add('open');
+
+  searchResults.querySelectorAll('.s-item').forEach(el => {
+    el.onclick = () => {
+      focusPerson(+el.dataset.id);
+      searchResults.classList.remove('open');
+      searchInput.value = '';
+    };
+  });
+}
+
+searchInput.addEventListener('input', e => renderSearch(e.target.value));
+searchInput.addEventListener('focus', e => { if (e.target.value.trim()) renderSearch(e.target.value); });
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const first = searchResults.querySelector('.s-item');
+    if (first) first.click();
+  } else if (e.key === 'Escape') {
+    searchResults.classList.remove('open');
+    searchInput.blur();
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) searchResults.classList.remove('open');
+});
+
+// ---------- Extras: mapa de calor, alertas, conexiones, fondos, sonido ----------
+const byId = id => document.getElementById(id);
+let colorMode = 'dept', alertsOn = false, linksOn = true;
+const heatCol = v => v >= 85 ? 0x06d6a0 : v >= 70 ? 0xffd166 : 0xff6b6b;
+
+// Sonido (todo se genera con WebAudio, no usa archivos)
+let actx = null, master = null, soundOn = false;
+function startAmbient() {
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = 0; master.connect(actx.destination);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(master);
+  [110, 164.8, 220, 277.2].forEach((f, i) => {
+    const o = actx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 6;
+    const g = actx.createGain(); g.gain.value = 0.12; o.connect(g); g.connect(lp); o.start();
+    const lfo = actx.createOscillator(); lfo.frequency.value = 0.05 + i * 0.03;
+    const lg = actx.createGain(); lg.gain.value = 0.06; lfo.connect(lg); lg.connect(g.gain); lfo.start();
+  });
+}
+function setSound(on) {
+  soundOn = on; if (on && !actx) { try { startAmbient(); } catch (e) { soundOn = on = false; alert('Tu navegador no permite el sonido'); } }
+  if (actx) { actx.resume(); master.gain.setTargetAtTime(on ? 0.35 : 0, actx.currentTime, 0.4); }
+  byId('d-sound').textContent = on ? '🔊 Sonido: sí' : '🔇 Sonido: no'; byId('d-sound').classList.toggle('on', on);
+}
+function blip(freq = 600) {
+  if (!soundOn || !actx) return;
+  const n = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(freq, n); o.frequency.exponentialRampToValueAtTime(freq * 1.5, n + 0.12);
+  g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(0.18, n + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.25);
+  o.connect(g); g.connect(master); o.start(); o.stop(n + 0.3);
+}
+byId('d-sound').onclick = () => setSound(!soundOn);
+
+// Conexiones entre departamentos que trabajan juntos
+const linkPairs = [[0,5],[1,6],[2,6],[0,6],[3,7],[4,7],[5,6],[2,7],[1,0],[3,4]];
+const links = linkPairs.map(([a, b]) => {
+  const pts = Array.from({length: 25}, () => new THREE.Vector3());
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x8fa0ff, transparent:true, opacity:.16}));
+  const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), new THREE.MeshBasicMaterial({color:0xcfd6ff, transparent:true, opacity:.85}));
+  scene.add(line, pulse);
+  return {a, b, line, pulse, t: Math.random(), sp: 0.12 + Math.random() * 0.1};
+});
+function updateLinks(dt) {
+  links.forEach(L => {
+    L.line.visible = L.pulse.visible = linksOn; if (!linksOn) return;
+    const A = deptNodes[L.a].position, B = deptNodes[L.b].position;
+    const cx = (A.x + B.x) * 0.5, cz = (A.z + B.z) * 0.5, cy = (A.y + B.y) * 0.5 + 4 + 0.28 * A.distanceTo(B);
+    const pos = L.line.geometry.attributes.position;
+    for (let i = 0; i <= 24; i++) { const u = i / 24, w = 1 - u; pos.setXYZ(i, w*w*A.x + 2*w*u*cx + u*u*B.x, w*w*A.y + 2*w*u*cy + u*u*B.y, w*w*A.z + 2*w*u*cz + u*u*B.z); }
+    pos.needsUpdate = true;
+    L.t = (L.t + dt * L.sp) % 1; const u = L.t, w = 1 - u;
+    L.pulse.position.set(w*w*A.x + 2*w*u*cx + u*u*B.x, w*w*A.y + 2*w*u*cy + u*u*B.y, w*w*A.z + 2*w*u*cz + u*u*B.z);
+  });
+}
+byId('d-links').onclick = () => { linksOn = !linksOn; byId('d-links').classList.toggle('on', linksOn); blip(500); };
+
+// Fondos
+const themes = [
+  {n:'Galaxia', bg:0x000000, sky:true, neb:true, light:false},
+  {n:'Noche profunda', bg:0x000000, sky:true, neb:false, light:false},
+  {n:'Claro', bg:0xdfe5ff, sky:false, neb:false, light:true}
+];
+let themeI = 0;
+function applyTheme(i) {
+  themeI = i; const th = themes[i];
+  renderer.setClearColor(th.bg, 1); sky.visible = th.sky;
+  nebulas.forEach(n => n.visible = th.neb); shooters.forEach(sh => sh.l.visible = th.sky);
+  links.forEach(L => L.line.material.color.set(th.light ? 0x3347c9 : 0x8fa0ff));
+  document.body.classList.toggle('light', th.light);
+  byId('d-theme').textContent = '🎨 Fondo: ' + th.n;
+}
+byId('d-theme').onclick = () => { applyTheme((themeI + 1) % themes.length); blip(450); };
+applyTheme(0);
+
+// Mapa de calor
+function legendHint() {
+  const k = legend.querySelector('.ringkey'); if (!k) return;
+  k.innerHTML = colorMode === 'heat'
+    ? 'Mapa de calor: <b style="color:#06d6a0">● 85+ excelente</b> &nbsp; <b style="color:#ffd166">● 70–84 bueno</b> &nbsp; <b style="color:#ff6b6b">● menos de 70</b>'
+    : 'Haz clic en cualquier departamento para abrirlo o cerrarlo · Puedes tener varios o todos abiertos a la vez';
+}
+byId('d-heat').onclick = () => { colorMode = colorMode === 'heat' ? 'dept' : 'heat'; byId('d-heat').classList.toggle('on', colorMode === 'heat'); legendHint(); blip(560); };
+
+// Alertas de bajo rendimiento
+function refreshLegendLabels() {
+  legend.querySelectorAll('span').forEach(el => {
+    const i = +el.dataset.i, d = depts[i], low = deptMembers[i].filter(p => p.perf < 70).length;
+    el.innerHTML = `<i style="background:${hex(d.c)}"></i>${d.n} (${deptMembers[i].length})${alertsOn && low ? ` <b style="color:#ff6b6b">⚠${low}</b>` : ''}`;
+  });
+}
+function alertCard() {
+  const low = people.filter(p => p.perf < 70).sort((a, b) => a.perf - b.perf);
+  return `<div style="--c:#ff6b6b"><div class="hd"><button class="close" onclick="closePanel()">×</button><div class="who"><div class="avatar" style="font-size:2rem">🚨</div><div><h2>Necesitan apoyo</h2><div class="role">${meses[month]} · ${low.length} de ${people.length} personas están por debajo de 70%</div></div></div></div>
+    <div class="sec"><h3>Por departamento</h3>${depts.map((d, i) => { const n = deptMembers[i].filter(p => p.perf < 70).length, tot = deptMembers[i].length; return `<div class="lbl"><span>${d.n}</span><b>${n} de ${tot}</b></div><div class="bar"><div style="width:${n / tot * 100}%;background:${hex(d.c)}"></div></div>`; }).join('')}</div>
+    <div class="sec"><h3>Lista (clic para ver el perfil)</h3>${low.length ? low.map(p => `<div class="proj" onclick="focusPerson(${p.id})"><span><b>${p.name}</b> · <span style="opacity:.75">${p.dept.n}</span></span><em style="color:#ff6b6b">${p.perf}%</em></div>`).join('') : '<div class="rank">🎉 Nadie está en alerta este mes.</div>'}</div></div>`;
+}
+byId('d-alert').onclick = () => {
+  alertsOn = !alertsOn; byId('d-alert').classList.toggle('on', alertsOn); refreshLegendLabels();
+  if (alertsOn) { selected = null; focusNode = null; tDist = 84; showPanel(alertCard); }
+  else if (currentCard === alertCard) closePanel();
+  blip(alertsOn ? 740 : 380);
+};
+
+// Avatares dibujados (cada persona tiene una cara distinta)
+function avatarSVG(p) {
+  const h = k => ((p.id * 2654435761 + k * 40503) >>> 0) % 1000 / 1000;
+  const skins = ['#f1c9a5', '#e0ac82', '#c68642', '#8d5524', '#f5d6c0', '#a9744f'];
+  const hairs = ['#2b1d14', '#4a3021', '#8a5a2b', '#d9a441', '#1b1b1f', '#7a2f2f', '#9aa0a6'];
+  const shirts = ['#4361ee', '#f72585', '#06d6a0', '#ffd166', '#7209b7', '#ff7b54', '#2ec4b6'];
+  const skin = skins[Math.floor(h(1) * skins.length)], hair = hairs[Math.floor(h(2) * hairs.length)], shirt = shirts[Math.floor(h(3) * shirts.length)];
+  const style = Math.floor(h(4) * 4), glasses = h(5) > 0.7, beard = h(6) > 0.78 && style !== 1;
+  let back = '', front = '';
+  if (style === 0) front = `<path d="M30 46 Q30 22 50 22 Q70 22 70 46 Q62 34 50 34 Q38 34 30 46Z" fill="${hair}"/>`;
+  if (style === 1) { back = `<path d="M27 50 Q24 20 50 20 Q76 20 73 50 L73 74 L27 74Z" fill="${hair}"/>`; front = `<path d="M31 44 Q36 30 50 30 Q64 30 69 44 Q58 36 50 36 Q42 36 31 44Z" fill="${hair}"/>`; }
+  if (style === 2) front = `<circle cx="50" cy="20" r="8" fill="${hair}"/><path d="M30 45 Q32 24 50 24 Q68 24 70 45 Q60 33 50 33 Q40 33 30 45Z" fill="${hair}"/>`;
+  if (style === 3) front = `<path d="M30 47 Q28 20 50 20 Q72 20 70 47 Q66 30 50 30 Q34 30 30 47Z" fill="${hair}"/>`;
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block"><rect width="100" height="100" fill="${hex(p.dept.c)}"/>${back}<path d="M14 100 Q16 72 50 70 Q84 72 86 100Z" fill="${shirt}"/><rect x="43" y="58" width="14" height="14" rx="4" fill="${skin}"/><ellipse cx="50" cy="46" rx="20" ry="23" fill="${skin}"/>${beard ? `<path d="M31 50 Q50 82 69 50 Q60 66 50 66 Q40 66 31 50Z" fill="${hair}" opacity=".85"/>` : ''}<path d="M43 57 Q50 63 57 57" stroke="${beard ? '#f3d9d0' : '#6b2d2d'}" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="42" cy="47" r="2.4" fill="#222"/><circle cx="58" cy="47" r="2.4" fill="#222"/>${glasses ? '<g fill="none" stroke="#222" stroke-width="1.6"><circle cx="42" cy="47" r="6"/><circle cx="58" cy="47" r="6"/><path d="M48 47h4"/></g>' : ''}${front}</svg>`;
+}
+
+// Reporte en PDF (usa la función de imprimir del navegador: elige "Guardar como PDF")
+function printReport() { window.print(); }
+
+// ---------- Agregar empleados reales (formulario + CSV) ----------
+const extras = [];
+function makePerson(o) {
+  const d = depts[o.dept], perf = clamp(Math.round(+o.perf || 75), 40, 100), name = String(o.name).trim();
+  let m = clamp(perf - 10 + rnd() * 8, 40, 100); const hist = [];
+  for (let k = 0; k < 6; k++) { hist.push(Math.round(m)); m = clamp(m + (perf - m) * .35 + (rnd() - .4) * 8, 40, 100); }
+  hist[5] = perf;
+  return {
+    id: people.length, dept: d, name, role: o.role || pick(d.roles), perf,
+    tasks: Math.round(+o.tasks || 20 + rnd() * 80), sat: clamp(Math.round(+o.sat || 60 + rnd() * 40), 0, 100), years: (+o.years || 1).toFixed(1),
+    hist, radar: radarNames.map(() => Math.round(clamp(perf + (rnd() - .5) * 30, 40, 100))),
+    projects: [...d.proj].sort(() => rnd() - .5).slice(0, 2).map(q => ({n: q, pct: Math.round(20 + rnd() * 80)})),
+    goals: [...goalsList].sort(() => rnd() - .5).slice(0, 3).map(g => ({n: g, pct: Math.round(clamp(perf + (rnd() - .5) * 40, 25, 100))})),
+    email: o.email || norm(name).replace(/[^a-z0-9]+/g, '.') + '@novatech.com',
+    mode: o.mode || pick(['Presencial', 'Híbrido', 'Remoto']), city: o.city || pick(['Nueva York', 'Bogotá', 'Medellín', 'Ciudad de México']),
+    status: pick(['Disponible', 'En reunión', 'En proyecto', 'Concentrado']),
+    hours: Math.round(36 + rnd() * 10), att: Math.round(88 + rnd() * 12),
+    skills: [pick(skillsList), pick(skillsList)].filter((v, k, a) => a.indexOf(v) === k)
+  };
+}
+function addPerson(o, save = true) {
+  const p = makePerson(o);
+  Object.defineProperty(p, 'perf', {get() { return this.hist[month]; }, enumerable:true, configurable:true});
+  people.push(p); deptMembers[depts.indexOf(p.dept)].push(p); buildPerson(p);
+  if (save) { extras.push(o); try { localStorage.setItem('novatech-extra', JSON.stringify(extras)); } catch (e) {} }
+  return p;
+}
+function afterAdd() {
+  recalcRank(); refreshLegendLabels();
+  avgEl.textContent = avg(people, 'perf') + '%';
+  const sub = byId('in-sub'); if (sub) sub.textContent = `${depts.length} departamentos · ${people.length} personas`;
+}
+function loadSaved() {
+  try { JSON.parse(localStorage.getItem('novatech-extra') || '[]').forEach(o => { extras.push(o); addPerson(o, false); }); afterAdd(); } catch (e) {}
+}
+const CSV_COLS = ['nombre', 'cargo', 'departamento', 'rendimiento', 'tareas', 'satisfaccion', 'anios', 'correo', 'ciudad', 'modalidad'];
+const KEYS = {name:['nombre', 'name'], role:['cargo', 'rol', 'role'], dept:['departamento', 'area', 'dept'], perf:['rendimiento', 'perf'], tasks:['tareas'], sat:['satisfaccion'], years:['anios', 'antiguedad', 'years'], email:['correo', 'email'], city:['ciudad'], mode:['modalidad']};
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+  const sep = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',';
+  const cells = l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+  let order = Object.keys(KEYS), rows = lines;
+  const first = cells(lines[0]).map(norm);
+  if (first.some(c => KEYS.name.includes(c))) { order = first.map(c => Object.keys(KEYS).find(k => KEYS[k].includes(c)) || null); rows = lines.slice(1); }
+  return rows.map(l => { const o = {}; cells(l).forEach((v, i) => { if (order[i]) o[order[i]] = v; }); return o; }).filter(o => o.name);
+}
+const deptIndex = v => { const t = norm(v || ''); const i = depts.findIndex(d => norm(d.n) === t || norm(d.code) === t || (t && norm(d.n).includes(t))); return i < 0 ? 0 : i; };
+function download(name, text) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + text], {type:'text/csv;charset=utf-8'})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const modal = byId('modal'), fmsg = byId('f-msg');
+byId('f-dept').innerHTML = depts.map((d, i) => `<option value="${i}">${d.n}</option>`).join('');
+function openModal() { modal.classList.add('open'); fmsg.textContent = ''; }
+function closeModal() { modal.classList.remove('open'); }
+byId('d-add').onclick = openModal; byId('f-close').onclick = closeModal;
+modal.onclick = e => { if (e.target === modal) closeModal(); };
+byId('f-add').onclick = () => {
+  const name = byId('f-name').value.trim();
+  if (!name) { fmsg.textContent = '⚠ Escribe el nombre'; return; }
+  const p = addPerson({name, role:byId('f-role').value.trim(), dept:+byId('f-dept').value, perf:byId('f-perf').value, tasks:byId('f-tasks').value, sat:byId('f-sat').value, years:byId('f-years').value, email:byId('f-email').value.trim(), city:byId('f-city').value.trim(), mode:byId('f-mode').value});
+  afterAdd(); closeModal(); ['f-name', 'f-role', 'f-email', 'f-city'].forEach(id => byId(id).value = ''); focusPerson(p.id);
+};
+byId('f-file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rows = parseCSV(await f.text());
+  rows.forEach(r => addPerson({...r, dept: deptIndex(r.dept)}));
+  afterAdd(); e.target.value = '';
+  fmsg.textContent = rows.length ? `✅ ${rows.length} personas agregadas al universo` : '⚠ No encontré filas válidas (revisa la plantilla)';
+};
+byId('f-tpl').onclick = () => download('plantilla-novatech.csv', CSV_COLS.join(',') + '\nAna Pérez,Analista de Datos,Inteligencia Artificial,88,64,92,3.5,ana.perez@novatech.com,Bogotá,Híbrido\n');
+byId('f-export').onclick = () => download('novatech-empleados.csv', CSV_COLS.join(',') + '\n' + people.map(p => [p.name, p.role, p.dept.n, p.perf, p.tasks, p.sat, p.years, p.email, p.city, p.mode].map(v => `"${v}"`).join(',')).join('\n'));
+byId('f-clear').onclick = () => { try { localStorage.removeItem('novatech-extra'); } catch (e) {} location.reload(); };
+
+// ---------- Pantalla de inicio y pantalla completa ----------
+byId('in-sub').textContent = `${depts.length} departamentos · ${people.length} personas`;
+function enter(withSound) {
+  const el = byId('intro'); if (!el) return;
+  if (withSound) setSound(true);
+  el.classList.add('out'); tDist = 62; setTimeout(() => el.remove(), 1200);
+}
+byId('in-enter').onclick = () => enter(false); byId('in-sound').onclick = () => enter(true);
+function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen && document.exitFullscreen(); }
+byId('d-full').onclick = toggleFull;
+addEventListener('keydown', e => {
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === 'Enter') enter(false);
+  if (e.key === 'f' || e.key === 'F') toggleFull();
+  if (e.key === 'Escape') closeModal();
+});
+
+// ---------- Línea de tiempo ----------
+const rangeEl = document.getElementById('tl-range'), monthEl = document.getElementById('tl-month'), avgEl = document.getElementById('tl-avg'), playBtn = document.getElementById('tl-play');
+let playT = null;
+function setMonth(m) {
+  month = m; recalcRank(); blip(300 + m * 60); refreshLegendLabels(); rangeEl.value = m; monthEl.textContent = meses[m]; avgEl.textContent = avg(people, 'perf') + '%';
+  if (panel.classList.contains('show') && currentCard) { const st = panel.scrollTop; panel.innerHTML = currentCard() + PRINT_BTN; panel.scrollTop = st; }
+}
+function stopPlay() { clearInterval(playT); playT = null; playBtn.textContent = '▶'; }
+rangeEl.oninput = () => { stopPlay(); setMonth(+rangeEl.value); };
+playBtn.onclick = () => {
+  if (playT) { stopPlay(); return; }
+  if (month >= 5) setMonth(0);
+  playBtn.textContent = '⏸';
+  playT = setInterval(() => { if (month >= 5) { stopPlay(); return; } setMonth(month + 1); }, 1400);
+};
+setMonth(5);
+
+// ---------- Comparar dos personas ----------
+const banner = document.getElementById('banner');
+let compareBase = null;
+function updateBanner() {
+  if (!compareBase) { banner.style.display = 'none'; return; }
+  banner.style.display = 'flex';
+  banner.innerHTML = `⚖ Comparando a <b>${compareBase.name}</b> · haz clic en otra persona (o búscala arriba) <button class="nav-btn" style="margin:0" onclick="cancelCompare()">Cancelar</button>`;
+}
+function startCompare(id) {
+  if (tour.on) stopTour();
+  compareBase = people[id];
+  depts.forEach((_, i) => openDepts.add(i)); syncLegend();
+  closePanel(); focusNode = null; tDist = 84; updateBanner();
+}
+function cancelCompare() { compareBase = null; updateBanner(); }
+
+function line2(a, b, cA, cB) {
+  const W = 380, H = 130, px = 28, py = 16, lo = 30, hi = 100;
+  const x = i => px + i * (W - px * 2) / 5, y = v => H - py - (v - lo) / (hi - lo) * (H - py * 2);
+  const path = (v, c) => `<path class="draw" pathLength="1" d="${v.map((q, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(q)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` + v.map((q, i) => `<circle cx="${x(i)}" cy="${y(q)}" r="3.5" fill="${c}"/>`).join('');
+  const grid = [40, 60, 80, 100].map(g => `<line x1="${px}" x2="${W - px}" y1="${y(g)}" y2="${y(g)}" stroke="rgba(255,255,255,.08)"/><text x="${px - 6}" y="${y(g)}" text-anchor="end" dominant-baseline="middle">${g}</text>`).join('');
+  const lab = meses.map((m, i) => `<text x="${x(i)}" y="${H + 4}" text-anchor="middle" opacity=".6">${m}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H + 8}" width="100%">${grid}<line x1="${x(month)}" x2="${x(month)}" y1="${py - 6}" y2="${H - py}" stroke="#fff" stroke-opacity=".3" stroke-dasharray="4 4"/>${path(a, cA)}${path(b, cB)}${lab}</svg>`;
+}
+function compareCard(A, B) {
+  const cA = hex(A.dept.c), cB = B.dept === A.dept ? '#ffd166' : hex(B.dept.c);
+  const ini = n => n.split(' ').map(w => w[0]).join('');
+  const head = (p, c) => `<div style="text-align:center;--c:${c}"><div class="avatar" style="margin:0 auto 0.6rem;background:none;overflow:hidden">${avatarSVG(p)}</div><h2 style="font-size:1.2rem">${p.isLeader ? '👑 ' : ''}${p.name}</h2><div class="role">${p.role}</div><div class="role">${p.dept.n}</div></div>`;
+  const key = `<div class="cmp-key"><span style="color:${cA}">● ${A.name.split(' ')[0]}</span><span style="color:${cB}">● ${B.name.split(' ')[0]}</span></div>`;
+  const rows = [['Rendimiento', A.perf, B.perf, '%'], ['Tareas completadas', A.tasks, B.tasks, ''], ['Satisfacción', A.sat, B.sat, '%'], ['Asistencia', A.att, B.att, '%'], ['Horas / semana', A.hours, B.hours, 'h'], ['Antigüedad', +A.years, +B.years, ' años']];
+  let wa = 0, wb = 0; rows.forEach(r => { if (r[1] > r[2]) wa++; else if (r[2] > r[1]) wb++; });
+  const rowsHtml = rows.map(([l, a, b, u]) => `<div class="cmp-row"><b class="${a > b ? 'win' : ''}">${a}${u}</b><span>${l}</span><b class="${b > a ? 'win' : ''}">${b}${u}</b></div><div class="duo"><i style="width:${a / (a + b) * 100}%;background:${cA}"></i><i style="width:${b / (a + b) * 100}%;background:${cB}"></i></div>`).join('');
+  const verdict = wa > wb ? `🏆 ${A.name} gana en ${wa} de ${rows.length} métricas` : wb > wa ? `🏆 ${B.name} gana en ${wb} de ${rows.length} métricas` : '🤝 Empate: van parejos';
+  return `<div style="--c:#7b8cff"><div class="hd"><button class="close" onclick="closePanel()">×</button>
+    <h2 style="font-size:1.35rem;margin-bottom:1rem">⚖ Comparación · ${meses[month]}</h2><div class="cmp-head">${head(A, cA)}${head(B, cB)}</div>
+    <div style="text-align:center;margin-top:0.8rem"><button class="nav-btn" onclick="focusPerson(${A.id})">Perfil de ${A.name.split(' ')[0]}</button> <button class="nav-btn" onclick="focusPerson(${B.id})">Perfil de ${B.name.split(' ')[0]}</button> <button class="nav-btn" onclick="startCompare(${A.id})">Cambiar 2.ª persona</button></div></div>
+    <div class="sec"><h3>Rendimiento</h3><div style="display:grid;grid-template-columns:1fr 1fr;justify-items:center">${gauge(A.perf, perfColor(A.perf))}${gauge(B.perf, perfColor(B.perf))}</div></div>
+    <div class="sec"><h3>Evolución mensual</h3>${key}${line2(A.hist, B.hist, cA, cB)}</div>
+    <div class="sec"><h3>Perfil de habilidades</h3>${key}${radar(A.radar, cA, B.radar, cB)}</div>
+    <div class="sec"><h3>Cara a cara</h3>${rowsHtml}<div class="rank" style="text-align:center;margin-top:0.6rem">${verdict}</div></div></div>`;
+}
+
+// ---------- Modo recorrido ----------
+const tourcap = document.getElementById('tourcap'), tourBtn = document.getElementById('btn-tour');
+const tour = {on:false, i:0, timer:null, steps:[]};
+function tourSteps() {
+  const steps = [{title:'NovaTech', color:'#7b8cff', text:`${depts.length} departamentos · ${people.length} personas · rendimiento promedio ${avg(people, 'perf')}% (${meses[month]})`, act() { openDepts.clear(); focusNode = null; tDist = 62; }}];
+  depts.forEach((d, i) => {
+    const l = deptMembers[i], best = [...l].sort((a, b) => b.perf - a.perf)[0], lead = l.find(p => p.isLeader);
+    steps.push({title:d.n, color:hex(d.c), text:`${l.length} personas · rendimiento promedio ${avg(l, 'perf')}%<br>👑 ${lead.name} (${lead.role})<br>⭐ Mejor del área: ${best.name} con ${best.perf}%`, act() { openDepts.clear(); openDepts.add(i); focusNode = deptNodes[i]; tDist = 24; }});
+  });
+  steps.push({title:'Toda la empresa', color:'#7b8cff', text:'Así se ve NovaTech completa. ¡Fin del recorrido!', act() { depts.forEach((_, i) => openDepts.add(i)); focusNode = null; tDist = 84; }});
+  return steps;
+}
+function runStep() {
+  const st = tour.steps[tour.i];
+  blip(520); closePanel(); selected = null; st.act(); syncLegend(); auto = true;
+  tourcap.style.setProperty('--c', st.color);
+  tourcap.innerHTML = `<div class="tc-t">${st.title}</div><div class="tc-d">${st.text}</div><div class="tc-dots">${tour.steps.map((_, k) => `<i class="${k === tour.i ? 'on' : ''}"></i>`).join('')}<button class="nav-btn" style="margin-top:0" onclick="stopTour()">■ Detener</button></div>`;
+  tour.timer = setTimeout(() => { if (tour.i < tour.steps.length - 1) { tour.i++; runStep(); } else stopTour(true); }, 5500);
+}
+function startTour() {
+  cancelCompare(); stopPlay(); tour.on = true; tour.steps = tourSteps(); tour.i = 0;
+  tourBtn.textContent = '■ Detener'; tourcap.style.display = 'block'; runStep();
+}
+function stopTour(keepView) {
+  if (!tour.on) return;
+  tour.on = false; clearTimeout(tour.timer); tourcap.style.display = 'none'; tourBtn.textContent = '▶ Recorrido';
+  if (!keepView) { openDepts.clear(); syncLegend(); focusNode = null; tDist = 62; }
+}
+tourBtn.onclick = () => tour.on ? stopTour() : startTour();
+addEventListener('keydown', e => { if (e.key === 'Escape') { stopTour(); cancelCompare(); closePanel(); } });
+
+loadSaved();
+setMonth(month);
+
+// ---------- Interacción 3D ----------
+function hit(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const visibleDots = dots.filter(d => openDepts.has(d.userData.deptIndex));
+  const r = ray.intersectObjects([...visibleDots, ...deptNodes, inner], true);
+  if (!r.length) return null;
+  let o = r[0].object;
+  while (o && !o.userData.person && !o.userData.dept && !o.userData.company) o = o.parent;
+  return o;
+}
+
+function hover(e) {
+  if (down || e.target !== cv) { tip.style.display = 'none'; return; }
+  const o = hit(e);
+  if (o) {
+    tip.style.display = 'block';
+    tip.style.left = e.clientX + 14 + 'px';
+    tip.style.top = e.clientY + 14 + 'px';
+    if (o.userData.company) tip.textContent = 'NovaTech · Núcleo central';
+    else if (o.userData.dept) {
+      const di = o.userData.index;
+      tip.textContent = `${o.userData.dept.n} (${deptMembers[di].length}) · Clic para ${openDepts.has(di) ? 'cerrar' : 'desplegar'}`;
+    } else tip.textContent = o.userData.person.name + ' · ' + o.userData.person.role;
+    cv.style.cursor = 'pointer';
+  } else {
+    tip.style.display = 'none';
+    cv.style.cursor = '';
+  }
+}
+
+function clickAt(e) {
+  const o = hit(e);
+  if (!o) return;
+  if (o.userData.company) {
+    selected = inner;
+    focusNode = null;
+    tDist = openDepts.size > 0 ? 72 : 60;
+    showPanel(companyCard);
+  } else if (o.userData.dept) {
+    toggleDept(o.userData.index);
+  } else if (o.userData.person) {
+    focusPerson(o.userData.person.id);
+  }
+}
+
+// ---------- Animación ----------
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.getElapsedTime();
+  starUniforms.time.value = t;
+
+  if (auto) theta += 0.0012;
+  dist += (tDist - dist) * 0.08;
+
+  desiredTarget.copy(focusNode ? focusNode.position : ZERO);
+  target.lerp(desiredTarget, 0.08);
+  viewShift += ((panel.classList.contains('show') ? panel.offsetWidth / 2 : 0) - viewShift) * 0.08;
+  camera.setViewOffset(innerWidth, innerHeight, viewShift, 0, innerWidth, innerHeight);
+  updateCam();
+
+  core.rotation.y = t * 0.2;
+  wire.rotation.x = t * 0.15;
+  halo.material.opacity = 0.8 + Math.sin(t * 2) * 0.15;
+  sky.rotation.y = t * 0.004;
+
+  // Estrellas fugaces
+  shooters.forEach(s => {
+    s.life += 0.016; if (s.life < 0) return;
+    if (s.life > 1.2 || s.life === 0) { if (Math.random() < 0.01) launch(s); else { s.l.material.opacity = 0; return; } }
+    s.p.add(s.v); const pos = s.l.geometry.attributes.position;
+    pos.setXYZ(0, s.p.x, s.p.y, s.p.z); pos.setXYZ(1, s.p.x - s.v.x * 14, s.p.y - s.v.y * 14, s.p.z - s.v.z * 14); pos.needsUpdate = true;
+    s.l.material.opacity = Math.max(0, 1 - s.life); s.life += 0.02;
+  });
+
+  // Departamentos y sus bolitas de energía desde el centro
+  deptNodes.forEach(dn => {
+    const u = dn.userData;
+    const isOpen = openDepts.has(u.index);
+    u.ang += u.speed * 0.006;
+    dn.position.set(
+      Math.cos(u.ang) * u.radius,
+      u.y + Math.sin(t * 0.8 + u.phase) * 0.6,
+      Math.sin(u.ang) * u.radius
+    );
+    const targetScale = isOpen ? 1.2 : 1.0;
+    dn.scale.setScalar(dn.scale.x + (targetScale - dn.scale.x) * 0.12);
+    u.core.rotation.y += 0.015;
+    { const dc = colorMode === 'heat' ? heatCol(avg(deptMembers[u.index], 'perf')) : u.dept.c; u.core.material.color.set(dc); u.wire.material.color.set(dc); }
+    u.wire.rotation.y -= 0.01;
+    u.wire.rotation.x += 0.005;
+
+    const pos = u.line.geometry.attributes.position;
+    pos.setXYZ(1, dn.position.x, dn.position.y, dn.position.z);
+    pos.needsUpdate = true;
+    u.line.material.opacity = isOpen ? 0.42 : 0.2;
+
+    u.pulseT = (u.pulseT + dt * u.pulseSpeed) % 1;
+    u.pulse.position.lerpVectors(ZERO, dn.position, u.pulseT);
+    u.pulse.material.opacity = Math.sin(u.pulseT * Math.PI) * (isOpen ? 0.95 : 0.72);
+  });
+
+  updateLinks(dt);
+
+  // Empleados orbitando su departamento cuando está abierto
+  dots.forEach(m => {
+    const u = m.userData;
+    const dn = deptNodes[u.deptIndex];
+    const src = u.person.isLeader ? dn.position : deptLeaders[u.deptIndex].position;
+    const isOpen = openDepts.has(u.deptIndex);
+    u.expand += ((isOpen ? 1 : 0) - u.expand) * 0.1;
+
+    // minipuntos: siempre visibles alrededor del departamento cuando está cerrado
+    u.mAng += u.mSpeed * dt * 0.5;
+    u.mini.position.set(dn.position.x + Math.cos(u.mAng) * u.mR, dn.position.y + u.mY + Math.sin(t + u.phase) * 0.2, dn.position.z + Math.sin(u.mAng) * u.mR);
+    const mo = Math.max(0, 1 - u.expand * 1.4);
+    u.mini.material.opacity = mo * 0.85; u.mini.visible = mo > 0.02;
+
+    u.ang += u.speed * 0.01;
+    const r = u.localRadius * u.expand;
+    m.position.set(
+      dn.position.x + Math.cos(u.ang) * r,
+      dn.position.y + (u.y + Math.sin(t + u.phase) * 0.3) * u.expand,
+      dn.position.z + Math.sin(u.ang) * r
+    );
+
+    const pf = u.person.perf, heat = colorMode === 'heat', alert = alertsOn && pf < 70;
+    const baseCol = heat ? heatCol(pf) : u.person.dept.c, showCol = alert ? 0xff3b3b : baseCol;
+    u.core.material.color.set(showCol); u.glow.material.color.set(showCol);
+    if (!u.person.isLeader) { u.shell.material.color.set(baseCol); u.mini.material.color.set(showCol); }
+    const pul = alert ? 1 + 0.35 * Math.sin(t * 6 + u.phase) : 1;
+    u.glow.scale.set(3 * pul, 3 * pul, 1);
+    u.mini.scale.setScalar(alert ? 1 + 0.7 * Math.abs(Math.sin(t * 5 + u.phase)) : 1);
+
+    const visible = u.expand > 0.03;
+    m.visible = visible;
+    u.line.visible = visible;
+    u.pulse.visible = visible;
+
+    const s = (0.5 + u.person.perf / 100 * 0.25) * (u.person.isLeader ? 1.35 : 1) * (selected === m ? 1.55 : 1) * Math.max(0.001, u.expand);
+    m.scale.setScalar(m.scale.x + (s - m.scale.x) * 0.18);
+    u.core.rotation.y += 0.02;
+    u.shell.rotation.y -= 0.012;
+    u.shell.rotation.x += 0.006;
+
+    const pos = u.line.geometry.attributes.position;
+    pos.setXYZ(0, src.x, src.y, src.z);
+    pos.setXYZ(1, m.position.x, m.position.y, m.position.z);
+    pos.needsUpdate = true;
+    u.line.material.opacity = (selected === m ? 0.75 : 0.16) * u.expand;
+
+    u.pulseT = (u.pulseT + dt * u.pulseSpeed) % 1;
+    u.pulse.position.lerpVectors(src, m.position, u.pulseT);
+    u.pulse.material.opacity = Math.sin(u.pulseT * Math.PI) * (selected === m ? 0.95 : 0.75) * u.expand;
+  });
+
+  renderer.render(scene, camera);
+}
+animate();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
